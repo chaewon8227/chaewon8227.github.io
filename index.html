@@ -8,8 +8,16 @@
   <script src="js/main.js" defer></script>
 </head>
 <body>
+  <!--
+    [시맨틱 태그 선택 기준]
+    div만 쓰면 브라우저·검색엔진·화면낭독기가 영역의 역할을 알 수 없다.
+    그래서 "이 영역이 페이지에서 어떤 역할인가"를 기준으로 태그를 골랐다.
+    header(머리말) > nav(이동 링크) / main(핵심 내용) > section(주제 묶음) > article(독립 카드) / footer(맺음말)
+  -->
 
+  <!-- header: 모든 화면에서 반복되는 페이지 머리말 (로고 + 메뉴) -->
   <header class="header">
+    <!-- nav: 다른 섹션으로 이동하는 링크 묶음. 화면낭독기가 '탐색 영역'으로 인식 -->
     <nav class="nav">
       <a href="#hero" class="logo">이채원</a>
       <ul class="nav-menu">
@@ -24,9 +32,12 @@
     </nav>
   </header>
 
+  <!-- main: 페이지의 핵심 내용. 한 페이지에 1개만 사용 -->
   <main>
+    <!-- section: 제목(h2)을 가진 주제별 묶음. id는 메뉴 앵커 링크의 도착점 -->
     <section id="hero" class="hero">
       <p>Hello!</p>
+      <!-- h1은 페이지 전체 제목으로 1개만 사용, 섹션 제목은 모두 h2 -->
       <h1>저는 <span>이채원</span>입니다.</h1>
       <p>더 넓은 세상을 만드는 개발자를 꿈꿉니다.</p>
       <div class="hero-buttons">
@@ -38,6 +49,7 @@
     <section id="about" class="about">
       <h2>About Me</h2>
       <div class="about-content">
+        <!-- alt: 이미지가 안 보이거나 화면낭독기 사용 시 대신 읽히는 설명 -->
         <img src="images/profile.png" alt="이채원 프로필 사진">
         <p>무역학을 공부하다 개발의 세계에 뛰어들었습니다. 코디세이에서 웹 개발을 배우고 있습니다.</p>
       </div>
@@ -45,6 +57,7 @@
 
     <section id="skills" class="skills">
       <h2>Skills</h2>
+      <!-- 순서가 중요하지 않은 항목 나열이므로 ul 사용 -->
       <ul class="skill-list">
         <li>HTML</li>
         <li>CSS</li>
@@ -62,16 +75,19 @@
         <button class="filter-btn" type="button" data-filter="공기업">공기업</button>
         <button class="filter-btn" type="button" data-filter="공단">공단</button>
       </div>
+      <!-- JS가 기관별 카드를 article로 만들어 넣는 곳 (떼어 봐도 의미가 통하는 독립 콘텐츠) -->
       <div class="spec-list"></div>
     </section>
 
     <section id="projects" class="projects">
       <h2>Projects</h2>
+      <!-- JS가 GitHub 저장소 카드를 article로 만들어 넣는 곳 -->
       <div class="project-list"></div>
     </section>
 
     <section id="contact" class="contact">
       <h2>Contact</h2>
+      <!-- form: 입력 묶음. label의 for와 input의 id를 맞춰 글자 클릭 시 입력칸 선택 -->
       <form class="contact-form" novalidate>
         <div class="form-group">
           <label for="name">이름</label>
@@ -94,6 +110,7 @@
     </section>
   </main>
 
+  <!-- footer: 페이지 맺음말 (저작권, 소셜 링크) -->
   <footer class="footer">
     <p>&copy; 2026 이채원</p>
     <a href="https://github.com/chaewon8227" target="_blank">GitHub</a>
