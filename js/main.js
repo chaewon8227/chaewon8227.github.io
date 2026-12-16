@@ -1,221 +1,38 @@
 // =====================================================
-// 0. 자주 쓰는 요소 선택
+// 0. 요소 선택 + 기준값 (README에 명시)
 // =====================================================
 const html = document.documentElement;
 const header = document.querySelector(".header");
 const hamburger = document.querySelector(".hamburger");
 const navMenu = document.querySelector(".nav-menu");
-const navLinks = document.querySelectorAll(".nav-menu a, .hero-buttons a, .logo");
 const themeToggle = document.querySelector(".theme-toggle");
 const scrollTopBtn = document.querySelector(".scroll-top");
 const projectList = document.querySelector(".project-list");
+const specList = document.querySelector(".spec-list");
+const filterBox = document.querySelector(".filter-buttons");
+const filterBtns = document.querySelectorAll(".filter-btn");
 const form = document.querySelector(".contact-form");
 const successMsg = document.querySelector(".success-msg");
 
-// 기준값 (README에 적을 값)
-const SCROLL_TOP_LIMIT = 300; // 스크롤 탑 버튼이 나타나는 위치
-const HEADER_LIMIT = 60;      // 헤더 배경이 바뀌는 위치
-const OBSERVER_THRESHOLD = 0.2; // 섹션이 20% 보이면 애니메이션
+const SCROLL_TOP_LIMIT = 300;   // 스크롤 탑 버튼 표시 기준
+const HEADER_LIMIT = 60;        // 헤더 배경 변경 기준
+const OBSERVER_THRESHOLD = 0.2; // 스크롤 애니메이션 기준
 const GITHUB_USER = "chaewon8227";
 
 // =====================================================
-// 1. 햄버거 메뉴: 클릭 → 메뉴 열림/닫힘
+// 1. 중앙 상태(STATE)
+//    화면을 바꾸는 값은 모두 여기 한 곳에 모은다.
+//    상태는 반드시 setState()로만 바꾼다.
 // =====================================================
-hamburger.addEventListener("click", () => {
-  navMenu.classList.toggle("active");
-});
-
-// =====================================================
-// 2. 부드러운 스크롤: 메뉴 클릭 → 해당 섹션으로 이동
-// =====================================================
-navLinks.forEach((link) => {
-  link.addEventListener("click", (event) => {
-    event.preventDefault(); // 순간이동하는 기본 동작 막기
-    const targetId = link.getAttribute("href");
-    const target = document.querySelector(targetId);
-    target.scrollIntoView({ behavior: "smooth" });
-    navMenu.classList.remove("active"); // 모바일 메뉴 닫기
-  });
-});
-
-// =====================================================
-// 3. 스크롤 이벤트: 헤더 색 변경 + 스크롤 탑 버튼
-// =====================================================
-window.addEventListener("scroll", () => {
-  const { scrollY } = window; // 구조분해 할당
-
-  if (scrollY > HEADER_LIMIT) {
-    header.classList.add("scrolled");
-  } else {
-    header.classList.remove("scrolled");
-  }
-
-  if (scrollY > SCROLL_TOP_LIMIT) {
-    scrollTopBtn.classList.add("show");
-  } else {
-    scrollTopBtn.classList.remove("show");
-  }
-});
-
-scrollTopBtn.addEventListener("click", () => {
-  window.scrollTo({ top: 0, behavior: "smooth" });
-});
-
-// =====================================================
-// 4. 다크 모드: 클릭 → 테마 상태 변경 → 화면 변경
-// =====================================================
-let theme = localStorage.getItem("theme") || "light"; // 상태
-
-const renderTheme = () => {
-  html.setAttribute("data-theme", theme);
-  themeToggle.textContent = theme === "dark" ? "☀️" : "🌙";
+const state = {
+  theme: localStorage.getItem("theme") || "light",
+  menuOpen: false,
+  projects: { status: "loading", repos: [], message: "" },
+  specFilter: "all",
 };
 
-themeToggle.addEventListener("click", () => {
-  theme = theme === "dark" ? "light" : "dark"; // 상태 변경
-  localStorage.setItem("theme", theme);       // 저장
-  renderTheme();                              // 화면 업데이트
-});
-
-renderTheme(); // 처음 열 때 저장된 테마 적용
-
 // =====================================================
-// 5. 스크롤 애니메이션 (Intersection Observer)
-// =====================================================
-const sections = document.querySelectorAll("section:not(.hero)");
-
-const observer = new IntersectionObserver(
-  (entries) => {
-    entries.forEach((entry) => {
-      if (entry.isIntersecting) {
-        entry.target.classList.add("visible");
-      }
-    });
-  },
-  { threshold: OBSERVER_THRESHOLD }
-);
-
-sections.forEach((section) => {
-  section.classList.add("fade-in");
-  observer.observe(section);
-});
-
-// =====================================================
-// 6. GitHub API: 호출 → 상태 변경 → Projects 화면 변경
-// =====================================================
-let projectState = { status: "loading", repos: [] }; // 상태
-
-const renderProjects = () => {
-  const { status, repos } = projectState;
-
-  if (status === "loading") {
-    projectList.innerHTML = `
-      <div class="status-msg">
-        <div class="spinner"></div>
-        <p>로딩 중...</p>
-      </div>`;
-    return;
-  }
-
-  if (status === "error") {
-    projectList.innerHTML = `
-      <div class="status-msg">
-        <p>프로젝트를 불러올 수 없습니다.</p>
-        <button class="btn retry-btn" type="button">다시 시도</button>
-      </div>`;
-    document.querySelector(".retry-btn").addEventListener("click", fetchRepos);
-    return;
-  }
-
-  if (repos.length === 0) {
-    projectList.innerHTML = `
-      <div class="status-msg">
-        <p>표시할 프로젝트가 없습니다.</p>
-      </div>`;
-    return;
-  }
-
-  // 성공: map으로 데이터를 카드 HTML로 변환
-  projectList.innerHTML = repos
-    .map(({ name, description, html_url, stargazers_count, language }) => `
-      <article class="project-card">
-        <h3>${name}</h3>
-        <p>${description || "설명이 없습니다."}</p>
-        <p>⭐ ${stargazers_count} · ${language || "기타"}</p>
-        <a href="${html_url}" target="_blank">GitHub에서 보기 →</a>
-      </article>`)
-    .join("");
-};
-
-const fetchRepos = async () => {
-  projectState = { status: "loading", repos: [] };
-  renderProjects();
-
-  try {
-    const response = await fetch(`https://api.github.com/users/${GITHUB_USER}/repos`);
-
-    if (!response.ok) {
-      // 403(요청 횟수 초과), 404 등
-      throw new Error(`HTTP ${response.status}`);
-    }
-
-    const data = await response.json();
-    const repos = data.filter((repo) => !repo.fork); // 포크한 저장소 제외
-
-    projectState = { status: "success", repos };
-  } catch (error) {
-    console.error(error);
-    projectState = { status: "error", repos: [] };
-  }
-
-  renderProjects();
-};
-
-fetchRepos();
-
-// =====================================================
-// 7. 폼 검사: 입력 → 유효성 상태 변경 → 에러 메시지 표시/숨김
-// =====================================================
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-const validateField = (field) => {
-  const value = field.value.trim();
-  const errorEl = field.nextElementSibling;
-  let message = "";
-
-  if (value === "") {
-    message = "필수 입력 항목입니다.";
-  } else if (field.id === "email" && !EMAIL_PATTERN.test(value)) {
-    message = "올바른 이메일 형식이 아닙니다.";
-  }
-
-  errorEl.textContent = message;
-  field.classList.toggle("invalid", message !== "");
-  return message === "";
-};
-
-const fields = form.querySelectorAll("input, textarea");
-
-fields.forEach((field) => {
-  field.addEventListener("input", () => {
-    validateField(field);
-    successMsg.textContent = "";
-  });
-});
-
-form.addEventListener("submit", (event) => {
-  event.preventDefault(); // 새로고침 막기
-
-  const results = [...fields].map((field) => validateField(field));
-  const isAllValid = results.every((ok) => ok);
-
-  if (isAllValid) {
-    successMsg.textContent = "메시지가 전송되었습니다. 감사합니다!";
-    form.reset();
-  }
-});
-// =====================================================
-// 8. 스펙 트래커: 필터 클릭 → 필터 상태 변경 → 목록 변경
+// 2. 데이터
 // =====================================================
 const SPEC_DATA = [
   {
@@ -260,42 +77,254 @@ const SPEC_DATA = [
 ];
 
 const STATUS_ICON = { done: "✅", doing: "⏳", todo: "❌" };
-const specList = document.querySelector(".spec-list");
-const filterBtns = document.querySelectorAll(".filter-btn");
-let specFilter = "all"; // 상태
 
-const renderSpecs = () => {
-  const filtered = specFilter === "all"
-    ? SPEC_DATA
-    : SPEC_DATA.filter(({ type }) => type === specFilter);
+// =====================================================
+// 3. 데이터 변환 함수 (화면과 분리)
+// =====================================================
+const toRepoCards = (data) =>
+  data
+    .filter((repo) => !repo.fork) // 포크 저장소 제외
+    .map(({ name, description, html_url, stargazers_count, language }) => ({
+      name,
+      description: description || "설명이 없습니다.",
+      url: html_url,
+      stars: stargazers_count,
+      language: language || "기타",
+    }));
 
-  specList.innerHTML = filtered
-    .map(({ org, type, track, items, note }) => {
-      const doneCount = items.filter(({ status }) => status === "done").length;
-      const rate = Math.round((doneCount / items.length) * 100);
+const toSpecView = ({ items, ...rest }) => {
+  const doneCount = items.filter(({ status }) => status === "done").length;
+  return { ...rest, items, rate: Math.round((doneCount / items.length) * 100) };
+};
 
-      return `
-        <article class="spec-card">
-          <span class="spec-type">${type}</span>
-          <h3>${org}</h3>
-          <p class="spec-track">${track}</p>
-          <p>달성률 ${rate}%</p>
-          <progress value="${rate}" max="100"></progress>
-          <ul class="spec-items">
-            ${items.map(({ name, status }) => `<li>${STATUS_ICON[status]} ${name}</li>`).join("")}
-          </ul>
-          ${note ? `<p class="spec-note">${note}</p>` : ""}
-        </article>`;
-    })
+const getErrorMessage = (status) => {
+  if (status === 403) return "요청 한도를 초과했습니다. 잠시 후 다시 시도해 주세요.";
+  if (status === 404) return "GitHub 사용자를 찾을 수 없습니다.";
+  return "네트워크 상태를 확인해 주세요.";
+};
+
+// =====================================================
+// 4. 렌더 함수 (state를 읽어서 화면만 그린다)
+// =====================================================
+const renderTheme = () => {
+  html.setAttribute("data-theme", state.theme);
+  themeToggle.textContent = state.theme === "dark" ? "☀️" : "🌙";
+};
+
+const renderMenu = () => {
+  navMenu.classList.toggle("active", state.menuOpen);
+  hamburger.setAttribute("aria-expanded", state.menuOpen);
+};
+
+const renderProjects = () => {
+  const { status, repos, message } = state.projects;
+
+  if (status === "loading") {
+    projectList.innerHTML = `
+      <div class="status-msg">
+        <div class="spinner"></div>
+        <p>로딩 중...</p>
+      </div>`;
+    return;
+  }
+
+  if (status === "error") {
+    projectList.innerHTML = `
+      <div class="status-msg">
+        <p>프로젝트를 불러올 수 없습니다.</p>
+        <p>${message}</p>
+        <button class="btn retry-btn" type="button">다시 시도</button>
+      </div>`;
+    return;
+  }
+
+  if (repos.length === 0) {
+    projectList.innerHTML = `<div class="status-msg"><p>표시할 프로젝트가 없습니다.</p></div>`;
+    return;
+  }
+
+  projectList.innerHTML = repos
+    .map(({ name, description, url, stars, language }) => `
+      <article class="project-card">
+        <h3>${name}</h3>
+        <p>${description}</p>
+        <p>⭐ ${stars} · ${language}</p>
+        <a href="${url}" target="_blank">GitHub에서 보기 →</a>
+      </article>`)
     .join("");
 };
 
-filterBtns.forEach((btn) => {
-  btn.addEventListener("click", () => {
-    specFilter = btn.dataset.filter;                                     // 상태 변경
-    filterBtns.forEach((b) => b.classList.toggle("active", b === btn));
-    renderSpecs();                                                       // 화면 업데이트
+const renderSpecs = () => {
+  const { specFilter } = state;
+  const visible = SPEC_DATA
+    .filter(({ type }) => specFilter === "all" || type === specFilter)
+    .map(toSpecView);
+
+  specList.innerHTML = visible
+    .map(({ org, type, track, items, note, rate }) => `
+      <article class="spec-card">
+        <span class="spec-type">${type}</span>
+        <h3>${org}</h3>
+        <p class="spec-track">${track}</p>
+        <p>달성률 ${rate}%</p>
+        <progress value="${rate}" max="100"></progress>
+        <ul class="spec-items">
+          ${items.map(({ name, status }) => `<li>${STATUS_ICON[status]} ${name}</li>`).join("")}
+        </ul>
+        ${note ? `<p class="spec-note">${note}</p>` : ""}
+      </article>`)
+    .join("");
+
+  filterBtns.forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.filter === specFilter);
   });
+};
+
+// 상태 이름 → 그 상태를 그리는 함수
+const RENDERERS = {
+  theme: renderTheme,
+  menuOpen: renderMenu,
+  projects: renderProjects,
+  specFilter: renderSpecs,
+};
+
+// 상태 변경 → 바뀐 상태의 렌더 함수만 다시 실행
+const setState = (changes) => {
+  Object.assign(state, changes);
+  Object.keys(changes).forEach((key) => RENDERERS[key]());
+};
+
+// =====================================================
+// 5. 비동기: GitHub API
+// =====================================================
+const fetchRepos = async () => {
+  setState({ projects: { status: "loading", repos: [], message: "" } });
+
+  try {
+    const response = await fetch(`https://api.github.com/users/${GITHUB_USER}/repos`);
+
+    if (!response.ok) {
+      const error = new Error(`HTTP ${response.status}`);
+      error.status = response.status;
+      throw error;
+    }
+
+    const data = await response.json();
+    setState({ projects: { status: "success", repos: toRepoCards(data), message: "" } });
+  } catch (error) {
+    console.error(error);
+    setState({ projects: { status: "error", repos: [], message: getErrorMessage(error.status) } });
+  }
+};
+
+// =====================================================
+// 6. 이벤트 연결
+//    HTML의 onclick 대신 addEventListener를 쓰는 이유
+//    - HTML(구조)과 JS(동작)를 분리해 유지보수가 쉽다
+//    - 한 요소에 여러 리스너를 붙일 수 있다
+//    - 전역 함수가 필요 없어 이름 충돌이 없다
+// =====================================================
+themeToggle.addEventListener("click", () => {
+  const theme = state.theme === "dark" ? "light" : "dark";
+  localStorage.setItem("theme", theme);
+  setState({ theme });
 });
 
-renderSpecs();
+hamburger.addEventListener("click", () => {
+  setState({ menuOpen: !state.menuOpen });
+});
+
+// [이벤트 위임 ①] 페이지의 모든 # 링크를 리스너 1개로 처리
+document.addEventListener("click", (event) => {
+  const link = event.target.closest('a[href^="#"]');
+  if (!link) return;
+
+  event.preventDefault();
+  const target = document.querySelector(link.getAttribute("href"));
+  if (target) target.scrollIntoView({ behavior: "smooth" });
+  if (state.menuOpen) setState({ menuOpen: false });
+});
+
+// [이벤트 위임 ②] 필터 버튼들을 부모 1곳에서 처리
+filterBox.addEventListener("click", (event) => {
+  const btn = event.target.closest(".filter-btn");
+  if (!btn) return;
+  setState({ specFilter: btn.dataset.filter });
+});
+
+// [이벤트 위임 ③] innerHTML로 새로 생기는 재시도 버튼도 동작
+projectList.addEventListener("click", (event) => {
+  if (event.target.closest(".retry-btn")) fetchRepos();
+});
+
+// 스크롤: 헤더 색 + 스크롤 탑 버튼
+window.addEventListener("scroll", () => {
+  const { scrollY } = window;
+  header.classList.toggle("scrolled", scrollY > HEADER_LIMIT);
+  scrollTopBtn.classList.toggle("show", scrollY > SCROLL_TOP_LIMIT);
+});
+
+scrollTopBtn.addEventListener("click", () => {
+  window.scrollTo({ top: 0, behavior: "smooth" });
+});
+
+// =====================================================
+// 7. 스크롤 애니메이션 (Intersection Observer)
+// =====================================================
+const observer = new IntersectionObserver(
+  (entries) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) entry.target.classList.add("visible");
+    });
+  },
+  { threshold: OBSERVER_THRESHOLD }
+);
+
+document.querySelectorAll("section:not(.hero)").forEach((section) => {
+  section.classList.add("fade-in");
+  observer.observe(section);
+});
+
+// =====================================================
+// 8. 폼 검사: 입력 → 유효성 판단 → 에러 메시지 표시/숨김
+// =====================================================
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const fields = form.querySelectorAll("input, textarea");
+
+const validateField = (field) => {
+  const value = field.value.trim();
+  let message = "";
+
+  if (value === "") {
+    message = "필수 입력 항목입니다.";
+  } else if (field.id === "email" && !EMAIL_PATTERN.test(value)) {
+    message = "올바른 이메일 형식이 아닙니다.";
+  }
+
+  field.nextElementSibling.textContent = message;
+  field.classList.toggle("invalid", message !== "");
+  return message === "";
+};
+
+// [이벤트 위임 ④] 입력칸 3개를 form 1곳에서 처리
+form.addEventListener("input", (event) => {
+  if (!event.target.matches("input, textarea")) return;
+  validateField(event.target);
+  successMsg.textContent = "";
+});
+
+form.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const isAllValid = [...fields].map(validateField).every((ok) => ok);
+
+  if (isAllValid) {
+    successMsg.textContent = "메시지가 전송되었습니다. 감사합니다!";
+    form.reset();
+  }
+});
+
+// =====================================================
+// 9. 첫 화면 그리기
+// =====================================================
+Object.values(RENDERERS).forEach((render) => render());
+fetchRepos();

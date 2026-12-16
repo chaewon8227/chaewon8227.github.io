@@ -1,7 +1,7 @@
 # 이채원 포트폴리오
 
 순수 HTML, CSS, JavaScript로 만든 반응형 포트폴리오 웹사이트입니다.
-공기업 체험형 인턴 목표 기관별 서류 기준 대비 나의 준비 현황을 보여주는 **Spec Tracker**를 포함합니다.
+공기업 체험형 인턴 목표 기관별 서류 기준 대비 준비 현황을 보여주는 **Spec Tracker**를 포함합니다.
 
 ## 배포 URL
 https://chaewon8227.github.io
@@ -13,12 +13,12 @@ https://chaewon8227.github.io
 - GitHub API, GitHub Pages
 
 ## 주요 기능
-- 반응형 레이아웃 (모바일 퍼스트, 768px / 1024px 브레이크포인트)
+- 반응형 레이아웃 (모바일 퍼스트, 768px / 1024px)
 - 햄버거 메뉴, 부드러운 스크롤, 스크롤 탑 버튼
 - 다크 모드 (로컬스토리지 저장)
-- GitHub 저장소 목록 불러오기 (로딩 / 성공 / 에러 / 빈 상태)
+- GitHub 저장소 목록 (로딩 / 성공 / 에러 / 빈 상태)
 - 문의 폼 유효성 검사 (필수값, 이메일 형식)
-- Spec Tracker: 기관 유형 필터 (array.filter)
+- Spec Tracker 기관 유형 필터 (array.filter)
 
 ## 기준값
 | 항목 | 값 |
@@ -27,11 +27,52 @@ https://chaewon8227.github.io
 | 네비게이션 배경 변경 | 60px 이상 |
 | Intersection Observer threshold | 0.2 |
 
-## 상태 → 렌더링 흐름
-1. 다크 모드 버튼 클릭 → `theme` 상태 변경 → `renderTheme()`
-2. GitHub API 호출 → `projectState` 변경 → `renderProjects()`
-3. 폼 입력 → 유효성 상태 변경 → 에러 메시지 표시/숨김
-4. 필터 버튼 클릭 → `specFilter` 상태 변경 → `renderSpecs()`
+## 상태 관리 구조
+화면을 바꾸는 값은 모두 중앙 `state` 객체 한 곳에 모았습니다.
+
+| 상태 | 바뀌는 계기 | 다시 그리는 함수 |
+|---|---|---|
+| `theme` | 다크 모드 버튼 클릭 | `renderTheme()` |
+| `menuOpen` | 햄버거 클릭, 메뉴 링크 클릭 | `renderMenu()` |
+| `projects` | API 요청 시작 / 성공 / 실패 | `renderProjects()` |
+| `specFilter` | 필터 버튼 클릭 | `renderSpecs()` |
+
+- 상태는 `setState()`로만 바꿉니다. `setState()`는 바뀐 상태의 렌더 함수만 다시 실행합니다.
+- 여러 곳에서 화면을 직접 고치면 화면과 데이터가 어긋나기 쉽습니다. 상태 하나로 화면을 결정하면 언제나 같은 상태에서 같은 화면이 나옵니다. React의 `useState`와 같은 원리입니다.
+- 데이터 변환(`toRepoCards`, `toSpecView`)과 화면 그리기(`render…`)를 분리해서 역할이 섞이지 않게 했습니다.
+
+## 이벤트 처리 방식
+**인라인 `onclick`을 쓰지 않은 이유**
+- HTML(구조)과 JS(동작)를 분리해 유지보수가 쉽습니다.
+- `addEventListener`는 한 요소에 여러 리스너를 붙일 수 있습니다.
+- 전역 함수가 필요 없어 이름 충돌이 없습니다.
+
+**이벤트 위임 적용 지점**
+이벤트 위임은 자식마다 리스너를 붙이지 않고, 부모 1곳에서 `event.target.closest()`로 클릭한 대상을 찾는 방식입니다.
+
+| 위치 | 처리 대상 | 이유 |
+|---|---|---|
+| `document` | 모든 `#` 앵커 링크 | 메뉴, 로고, Hero 버튼을 리스너 1개로 처리 |
+| `.filter-buttons` | 필터 버튼 3개 | 버튼이 늘어나도 코드 수정 불필요 |
+| `.project-list` | 재시도 버튼 | `innerHTML`로 새로 생기는 버튼에도 동작 |
+| `.contact-form` | 입력칸 3개 | 입력 이벤트를 한 곳에서 검사 |
+
+## 레이아웃 선택 근거 (Flexbox vs Grid)
+- **Flexbox**: 한 방향(가로 또는 세로)으로 요소를 늘어놓을 때 사용
+- **Grid**: 가로와 세로 두 방향으로 칸을 나눌 때 사용
+
+| 섹션 | 선택 | 이유 |
+|---|---|---|
+| 네비게이션 | Flex | 로고·메뉴·버튼을 가로 한 줄로 배치하고, `margin-right: auto`로 로고는 왼쪽, 메뉴는 오른쪽 정렬 |
+| Hero | Flex (세로) | 문구와 버튼을 세로로 쌓고 화면 가운데 정렬 |
+| About | Flex | 모바일은 세로, 768px 이상은 사진과 글을 가로로 전환 |
+| Skills | Flex + wrap | 개수가 정해지지 않은 태그를 줄바꿈하며 나열 |
+| Projects, Spec Tracker | Grid | `repeat(auto-fit, minmax())`로 화면 너비에 맞춰 열 개수가 자동으로 바뀌는 카드 배치 |
+
+## 모바일 퍼스트를 택한 이유
+- 기본 CSS를 가장 단순한 모바일 화면 기준으로 작성하고, `min-width` 미디어 쿼리로 넓은 화면에서만 스타일을 추가했습니다.
+- 모바일 기기는 불필요한 데스크톱 스타일을 덮어쓰는 계산을 하지 않아도 되어 더 가볍게 렌더링됩니다.
+- 작은 화면에서 꼭 필요한 내용부터 설계하게 되어 구조가 단순해집니다.
 
 ## 스크린샷
 ### 데스크톱
