@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>이채원 포트폴리오</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/main.js" defer></script>
+</head>
+<body>
+
+  <header class="header">
+    <nav class="nav">
+      <a href="#hero" class="logo">이채원</a>
+      <ul class="nav-menu">
+        <li><a href="#about">About</a></li>
+        <li><a href="#skills">Skills</a></li>
+        <li><a href="#specs">Specs</a></li>
+        <li><a href="#projects">Projects</a></li>
+        <li><a href="#contact">Contact</a></li>
+      </ul>
+      <button class="theme-toggle" type="button" aria-label="다크 모드 전환">🌙</button>
+      <button class="hamburger" type="button" aria-label="메뉴 열기">☰</button>
+    </nav>
+  </header>
+
+  <main>
+    <section id="hero" class="hero">
+      <p>Hello!</p>
+      <h1>저는 <span>이채원</span>입니다.</h1>
+      <p>더 넓은 세상을 만드는 개발자를 꿈꿉니다.</p>
+      <div class="hero-buttons">
+        <a href="#projects" class="btn">View Projects</a>
+        <a href="#contact" class="btn btn-outline">Contact</a>
+      </div>
+    </section>
+
+    <section id="about" class="about">
+      <h2>About Me</h2>
+      <div class="about-content">
+        <img src="images/profile.png" alt="이채원 프로필 사진">
+        <p>무역학을 공부하다 개발의 세계에 뛰어들었습니다. 코디세이에서 웹 개발을 배우고 있습니다.</p>
+      </div>
+    </section>
+
+    <section id="skills" class="skills">
+      <h2>Skills</h2>
+      <ul class="skill-list">
+        <li>HTML</li>
+        <li>CSS</li>
+        <li>JavaScript</li>
+        <li>Python</li>
+        <li>Git</li>
+      </ul>
+    </section>
+
+    <section id="specs" class="specs">
+      <h2>Spec Tracker</h2>
+      <p class="specs-desc">목표 기관 체험형 인턴 서류 기준 대비 준비 현황</p>
+      <div class="filter-buttons">
+        <button class="filter-btn active" type="button" data-filter="all">전체</button>
+        <button class="filter-btn" type="button" data-filter="공기업">공기업</button>
+        <button class="filter-btn" type="button" data-filter="공단">공단</button>
+      </div>
+      <div class="spec-list"></div>
+    </section>
+
+    <section id="projects" class="projects">
+      <h2>Projects</h2>
+      <div class="project-list"></div>
+    </section>
+
+    <section id="contact" class="contact">
+      <h2>Contact</h2>
+      <form class="contact-form" novalidate>
+        <div class="form-group">
+          <label for="name">이름</label>
+          <input type="text" id="name" name="name">
+          <p class="error-msg"></p>
+        </div>
+        <div class="form-group">
+          <label for="email">이메일</label>
+          <input type="email" id="email" name="email">
+          <p class="error-msg"></p>
+        </div>
+        <div class="form-group">
+          <label for="message">메시지</label>
+          <textarea id="message" name="message" rows="5"></textarea>
+          <p class="error-msg"></p>
+        </div>
+        <button type="submit" class="btn">Send</button>
+        <p class="success-msg"></p>
+      </form>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>&copy; 2026 이채원</p>
+    <a href="https://github.com/chaewon8227" target="_blank">GitHub</a>
+  </footer>
+
+  <button class="scroll-top" type="button" aria-label="맨 위로">↑</button>
+
+</body>
+</html>
